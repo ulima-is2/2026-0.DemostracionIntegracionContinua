@@ -1,0 +1,48 @@
+name: Java CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Descargar el código del repositorio
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    # 2. Configurar el entorno de Java (JDK 17 es el estándar actual)
+    - name: Configurar JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    # 3. Compilar y ejecutar pruebas unitarias con Maven
+    - name: Compilar y Probar con Maven
+      run: mvn clean test
+
+    # 4. Empaquetar la aplicación (crear el .jar)
+    - name: Generar el JAR ejecutable
+      run: mvn package -DskipTests
+
+    # 5. Guardar el resultado (Artifact) para que se pueda descargar
+    - name: Subir el ejecutable (Artifact)
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-ejecutable-java
+        path: target/*.jar
+
+    # 5. Crear un Release oficial en GitHub
+    - name: Crear GitHub Release
+      uses: softprops/action-gh-release@v1
+      if: startsWith(github.ref, 'refs/tags/')
+      with:
+        files: target/*.jar
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
